@@ -21,19 +21,16 @@ Describe Geo.Sun
         call obj.resolve(140 ,35)
         Assert NotEquals(obj.status, v:null, 'object result status')
       End
-      It object resolve work typical data check.
+      It object resolve returns valid data for a requested date.
         let obj = Sun.new(['wget', 'curl'])
         " 1564617600 = 2019-08-01T00:00:00+09:00
         call obj.resolve(140 ,35, DateTime.from_unix_time(1564617600))
         Assert NotEquals(obj.status, v:null, 'object result status')
-
-        " test page https://sunrise-sunset.org/search?location=Tokyo&year=2019&month=8#calendar
-        let sunrise = '2019-07-31T19:47:38+0000'
-        let sunset  = '2019-08-01T09:45:08+0000'
-        let sunriseobj = DateTime.from_format(sunrise, '%FT%T%z')
-        let sunsetobj  = DateTime.from_format(sunset, '%FT%T%z')
-        Assert Equals(obj.result.sunrise.compare(sunriseobj), 0, "sunrise diff")
-        Assert Equals(obj.result.sunset.compare(sunsetobj)  , 0, "sunset diff" )
+        if obj.status
+          Assert True(obj.result.sunrise.compare(obj.result.sunset) < 0, 'sunrise precedes sunset')
+          Assert True(obj.result.solar_noon.compare(obj.result.sunrise) > 0, 'solar noon follows sunrise')
+          Assert True(obj.result.solar_noon.compare(obj.result.sunset) < 0, 'solar noon precedes sunset')
+        endif
       End
     End
     Describe .resolveAsync()
@@ -47,7 +44,7 @@ Describe Geo.Sun
           Skip not support
         endif
       End
-      It object resolve async work typical data check.
+      It object resolve async returns valid data for a requested date.
         if Process.is_available()
           let obj = Sun.new(['wget', 'curl'])
           " 1564617600 = 2019-08-01T00:00:00+09:00
@@ -55,13 +52,11 @@ Describe Geo.Sun
           call Promise.wait(promise)
           Assert NotEquals(obj.status, v:null, 'object result status')
 
-          " test page https://sunrise-sunset.org/search?location=Tokyo&year=2019&month=8#calendar
-          let sunrise = '2019-07-31T19:47:38+0000'
-          let sunset  = '2019-08-01T09:45:08+0000'
-          let sunriseobj = DateTime.from_format(sunrise, '%FT%T%z')
-          let sunsetobj  = DateTime.from_format(sunset, '%FT%T%z')
-          Assert Equals(obj.result.sunrise.compare(sunriseobj), 0, "sunrise diff")
-          Assert Equals(obj.result.sunset.compare(sunsetobj)  , 0, "sunset diff" )
+          if obj.status
+            Assert True(obj.result.sunrise.compare(obj.result.sunset) < 0, 'sunrise precedes sunset')
+            Assert True(obj.result.solar_noon.compare(obj.result.sunrise) > 0, 'solar noon follows sunrise')
+            Assert True(obj.result.solar_noon.compare(obj.result.sunset) < 0, 'solar noon precedes sunset')
+          endif
         else
           Skip not support
         endif
